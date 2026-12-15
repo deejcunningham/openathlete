@@ -31,7 +31,10 @@ import {
 import { CoachActivityNoticeEvent } from '../../../events/coach-activity-notice.event';
 import { prepareManualFit } from '../../core/helpers/manual-fit-import';
 import { FitParserStrategy } from '../../core/helpers/strategies/fit-parser.strategy';
-import { PrismaService } from '../../prisma/services/prisma.service';
+import {
+  PrismaService,
+  WITH_HIDDEN,
+} from '../../prisma/services/prisma.service';
 import { QueueService } from '../../queue/queue.service';
 import { GarminPersonalCipher } from './garmin-personal-cipher';
 import {
@@ -408,13 +411,14 @@ export class GarminPersonalService {
           where: {
             provider: 'GARMIN',
             externalId,
-            event: { athleteId: c.athleteId },
+            event: { athleteId: c.athleteId, ...WITH_HIDDEN },
           },
         });
         const near = original
           ? []
           : await tx.event.findMany({
               where: {
+                ...WITH_HIDDEN,
                 athleteId: c.athleteId,
                 type: 'ACTIVITY',
                 startDate: {

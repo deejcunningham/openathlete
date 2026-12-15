@@ -68,6 +68,10 @@ export const routes = {
     getEventFit: (eventId: Event['eventId']) => `/event/${eventId}/fit`,
     activityCorrections: (eventId: Event['eventId']) =>
       `/event/${eventId}/activity/corrections`,
+    activityMerge: (eventId: Event['eventId']) =>
+      `/event/${eventId}/activity/merge`,
+    activityMergeCandidates: (eventId: Event['eventId']) =>
+      `/event/${eventId}/activity/merge-candidates`,
     getEventWeather: (eventId: Event['eventId']) => `/event/${eventId}/weather`,
     getEventNormalization: (eventId: Event['eventId']) =>
       `/event/${eventId}/normalization`,

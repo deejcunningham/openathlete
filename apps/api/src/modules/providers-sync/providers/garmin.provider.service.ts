@@ -56,7 +56,10 @@ import type {
   GarminUserMetricsSummary,
   GarminUserPermissionsChange,
 } from '../../core/types/connector';
-import { PrismaService } from '../../prisma/services/prisma.service';
+import {
+  PrismaService,
+  WITH_HIDDEN,
+} from '../../prisma/services/prisma.service';
 import {
   GarminNotificationJobData,
   QueueService,
@@ -1000,7 +1003,7 @@ export class GarminProviderService
       where: {
         provider: ConnectorProvider.GARMIN,
         externalId: { in: activities.map((activity) => activity.externalId) },
-        event: { athleteId: account.athleteId },
+        event: { athleteId: account.athleteId, ...WITH_HIDDEN },
       },
       select: { externalId: true, eventActivityId: true, eventId: true },
     });
@@ -1072,7 +1075,7 @@ export class GarminProviderService
       where: {
         provider: ConnectorProvider.GARMIN,
         externalId: activity.externalId,
-        event: { athleteId: account.athleteId },
+        event: { athleteId: account.athleteId, ...WITH_HIDDEN },
       },
     });
     if (existing) {
@@ -1132,7 +1135,7 @@ export class GarminProviderService
         where: {
           provider: ConnectorProvider.GARMIN,
           externalId: activityId,
-          event: { athleteId: account.athleteId },
+          event: { athleteId: account.athleteId, ...WITH_HIDDEN },
         },
       });
       if (!activity && !lastAttempt) {

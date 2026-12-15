@@ -12,6 +12,7 @@ import {
   EventSearchResult,
   GetEventWeatherResponseDto,
   MarkSessionDoneDto,
+  MergeCandidate,
   PlanForAthletesDto,
   PlanForAthletesPreviewDto,
   PlanForAthletesResultDto,
@@ -125,6 +126,42 @@ export class EventAPI {
   }
 
   /** Undoes one correction, or all of them without an index */
+  /** Activities this one could be merged with, earliest first */
+  static async getMergeCandidates(
+    eventId: Event['eventId'],
+  ): Promise<MergeCandidate[]> {
+    const res = await client.get<MergeCandidate[]>(
+      routes.event.activityMergeCandidates(eventId),
+    );
+    return res.data.map((candidate) => ({
+      ...candidate,
+      startDate: new Date(candidate.startDate),
+      endDate: new Date(candidate.endDate),
+    }));
+  }
+
+  static async mergeActivities({
+    eventId,
+    eventIds,
+  }: {
+    eventId: Event['eventId'];
+    eventIds: Event['eventId'][];
+  }): Promise<Event> {
+    const res = await client.post(routes.event.activityMerge(eventId), {
+      eventIds,
+    });
+    return mapEvent(res.data);
+  }
+
+  static async unmergeActivities({
+    eventId,
+  }: {
+    eventId: Event['eventId'];
+  }): Promise<Event> {
+    const res = await client.delete(routes.event.activityMerge(eventId));
+    return mapEvent(res.data);
+  }
+
   static async removeActivityCorrection({
     eventId,
     index,

@@ -35,6 +35,7 @@ import { Throttle } from '@nestjs/throttler';
 import { Event } from '@openathlete/database';
 import {
   ActivityCorrection,
+  ActivityMerge,
   ActivityStream,
   CompetitionByRefQuery,
   CreateEventDto,
@@ -54,6 +55,7 @@ import {
   UndoEventBatchResultDto,
   UpdateEventDto,
   activityCorrectionSchema,
+  activityMergeSchema,
   competitionByRefQuerySchema,
   createEventDtoSchema,
   duplicateEventDtoSchema,
@@ -75,6 +77,7 @@ import { AuthUser } from 'src/modules/auth/decorators/user.decorator';
 import { EventService } from '../services';
 import { ActivityCorrectionsService } from '../services/activity-corrections.service';
 import { ActivityFeedbackService } from '../services/activity-feedback.service';
+import { ActivityMergeService } from '../services/activity-merge.service';
 import { CalendarFeedService } from '../services/calendar-feed.service';
 import { EventBatchService } from '../services/event-batch.service';
 import { EventBulkService } from '../services/event-bulk.service';
@@ -93,6 +96,7 @@ export class EventController {
     private eventSeriesService: EventSeriesService,
     private manualActivityService: ManualActivityService,
     private activityCorrectionsService: ActivityCorrectionsService,
+    private activityMergeService: ActivityMergeService,
   ) {}
 
   @Get('ical')
@@ -1615,6 +1619,76 @@ export class EventController {
     @Param('index', ParseIntPipe) index: number,
   ) {
     return this.activityCorrectionsService.remove(user, eventId, index);
+  }
+
+  @UseGuards(AuthGuard('jwt'), UserTypeGuard)
+  @ApiBearerAuth()
+  @Get(':eventId/activity/merge-candidates')
+  @ApiOperation({
+    summary: 'Activities this one could be merged with',
+    description:
+      "The athlete's other activities of the same sport, from a day before to a day after, that do not overlap this one, with the time between each and this one (gapSeconds).",
+  })
+  @ApiParam({ name: 'eventId', type: Number, example: 1 })
+  @ApiResponse({ status: 200, description: 'Candidates, earliest first' })
+  @ApiResponse({
+    status: 404,
+    description: 'Not found - an activity the user cannot edit',
+  })
+  getMergeCandidates(
+    @JwtUser() user: AuthUser,
+    @Param('eventId', ParseIntPipe) eventId: Event['eventId'],
+  ) {
+    return this.activityMergeService.candidates(user, eventId);
+  }
+
+  @UseGuards(AuthGuard('jwt'), UserTypeGuard)
+  @ApiBearerAuth()
+  @Post(':eventId/activity/merge')
+  @ApiOperation({
+    summary: 'Merge this activity with others',
+    description:
+      'Makes a new activity of this one and others of the same athlete and sport, such as a run stopped and started again: their recordings are joined in time order, the time between them counting as a pause, with their laps and summed totals. It is named and described as this one, and takes the planned session one of them fulfilled. The activities merged stay as they came, hidden everywhere but from imports, which therefore never bring them back, until the merge is undone. Refused when they overlap or when several fulfilled a planned session. Returns the merged activity, a new event.',
+  })
+  @ApiParam({ name: 'eventId', type: Number, example: 1 })
+  @ApiResponse({ status: 201, description: 'Activities merged' })
+  @ApiResponse({
+    status: 400,
+    description:
+      'Bad request - other sport or athlete, overlapping, or not 2 to 10',
+  })
+  @ApiResponse({
+    status: 404,
+    description: 'Not found - an activity the user cannot edit',
+  })
+  @ApiResponse({ status: 409, description: 'Conflict - cannot be merged' })
+  mergeActivities(
+    @JwtUser() user: AuthUser,
+    @Param('eventId', ParseIntPipe) eventId: Event['eventId'],
+    @Body(new ZodValidationPipe(activityMergeSchema)) body: ActivityMerge,
+  ) {
+    return this.activityMergeService.merge(user, eventId, body.eventIds);
+  }
+
+  @UseGuards(AuthGuard('jwt'), UserTypeGuard)
+  @ApiBearerAuth()
+  @Delete(':eventId/activity/merge')
+  @ApiOperation({
+    summary: 'Undo a merge',
+    description:
+      'Removes this merged activity and shows the activities it was made of again, unchanged and with their own events, the planned session going back to the one that fulfilled it. Refused while the merged activity has comments, which would go with it. Returns the earliest of them.',
+  })
+  @ApiParam({ name: 'eventId', type: Number, example: 1 })
+  @ApiResponse({ status: 200, description: 'Merge undone' })
+  @ApiResponse({
+    status: 404,
+    description: 'Not found - not a merged activity the user can edit',
+  })
+  unmergeActivities(
+    @JwtUser() user: AuthUser,
+    @Param('eventId', ParseIntPipe) eventId: Event['eventId'],
+  ) {
+    return this.activityMergeService.unmerge(user, eventId);
   }
 
   // ============================================================================

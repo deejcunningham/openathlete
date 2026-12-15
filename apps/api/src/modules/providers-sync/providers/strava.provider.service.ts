@@ -26,7 +26,10 @@ import {
 } from '../../core/helpers/round-activity-values';
 import { stravaActivitySport, stravaRpe } from '../../core/helpers/strava';
 import { StravaSteam, StravaSummaryActivity } from '../../core/types/connector';
-import { PrismaService } from '../../prisma/services/prisma.service';
+import {
+  PrismaService,
+  WITH_HIDDEN,
+} from '../../prisma/services/prisma.service';
 import { QueueService } from '../../queue/queue.service';
 import {
   BaseProviderService,
@@ -486,6 +489,7 @@ export class StravaProviderService
   ): Promise<ImportResult> {
     const existing = await this.prisma.eventActivity.findFirst({
       where: {
+        event: WITH_HIDDEN,
         externalId: activity.externalId,
       },
     });
@@ -725,6 +729,7 @@ export class StravaProviderService
 
     const existing = await this.prisma.eventActivity.findMany({
       where: {
+        event: WITH_HIDDEN,
         externalId: {
           in: activities.map((a) => a.externalId),
         },
@@ -814,6 +819,7 @@ export class StravaProviderService
       // Check if activity already imported
       const existingActivity = await this.prisma.eventActivity.findFirst({
         where: {
+          event: WITH_HIDDEN,
           externalId: activityId,
         },
       });

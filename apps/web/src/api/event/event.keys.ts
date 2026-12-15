@@ -10,6 +10,7 @@ export const eventKeys = {
   getEventStream: 'EventAPI.getEventStream',
   getEventWeather: 'EventAPI.getEventWeather',
   getEventNormalization: 'EventAPI.getEventNormalization',
+  getMergeCandidates: 'EventAPI.getMergeCandidates',
   deleteEvent: 'EventAPI.deleteEvent',
   setRelatedActivity: 'EventAPI.setRelatedActivity',
   unsetRelatedActivity: 'EventAPI.unsetRelatedActivity',

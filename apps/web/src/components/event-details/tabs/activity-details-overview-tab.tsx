@@ -12,6 +12,7 @@ import { DecouplingCard } from '../../activity-analysis/decoupling-card';
 import { availableLapSources, climbsOf } from '../../activity-analysis/laps';
 import { LapsCard } from '../../activity-analysis/laps-card';
 import { useLapOptions } from '../../activity-analysis/laps-options';
+import { MergeCard } from '../../activity-analysis/merge-card';
 import { PlanBanner } from '../../activity-analysis/plan-banner';
 import {
   ActivitySection,
@@ -186,6 +187,7 @@ export function ActivityDetailsOverviewTab({
       {!!stream?.time?.length && (
         <CorrectionsCard event={event} stream={stream} />
       )}
+      {!!stream?.time?.length && <MergeCard event={event} />}
     </>
   );
 

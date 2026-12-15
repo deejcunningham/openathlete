@@ -15,7 +15,10 @@ import {
   moveActivityToAthlete,
 } from '../../core/helpers/activity-owner';
 import { ActivityDuplicateService } from '../../core/services/activity-duplicate.service';
-import { PrismaService } from '../../prisma/services/prisma.service';
+import {
+  PrismaService,
+  WITH_HIDDEN,
+} from '../../prisma/services/prisma.service';
 import {
   AFTER_DUPLICATE_DELAY_MS,
   ActivityDescriptionService,
@@ -105,7 +108,7 @@ export class ActivityImportProcessor extends WorkerHost {
     activity: ImportedActivity,
   ) {
     const known = await this.prisma.eventActivity.findUnique({
-      where: { externalId: activity.externalId },
+      where: { externalId: activity.externalId, event: WITH_HIDDEN },
       select: { eventActivityId: true },
     });
     if (known) return null;

@@ -146,7 +146,7 @@ export class StatisticsService {
       FROM event e
       JOIN event_activity a ON a.event_id = e.event_id
       WHERE e.athlete_id = ${athleteId}
-        AND e.type = 'ACTIVITY'
+        AND e.type = 'ACTIVITY' AND NOT e.hidden
         AND e.start_date >= ${from}
         AND e.start_date <= ${to}
         ${this.sportFilter(sport, group)}`;
@@ -169,7 +169,7 @@ export class StatisticsService {
       SELECT a.sport, min(e.start_date) AS first_activity
       FROM event e
       JOIN event_activity a ON a.event_id = e.event_id
-      WHERE e.athlete_id = ${athleteId} AND e.type = 'ACTIVITY'
+      WHERE e.athlete_id = ${athleteId} AND e.type = 'ACTIVITY' AND NOT e.hidden
       GROUP BY a.sport
       ORDER BY sum(a.moving_time) DESC`;
     return {
@@ -375,7 +375,7 @@ export class StatisticsService {
         FROM event e
         JOIN event_activity a ON a.event_id = e.event_id
         WHERE e.athlete_id = ${athleteId}
-          AND e.type = 'ACTIVITY'
+          AND e.type = 'ACTIVITY' AND NOT e.hidden
           AND a.sport IN ('RUNNING', 'TRAIL_RUNNING')
           AND e.start_date <= ${to}
       ) run
@@ -420,7 +420,7 @@ export class StatisticsService {
       WHERE p.kind = ${kind}::activity_profile_kind
         AND p.seconds >= ${MIN_BIN_SECONDS}
         AND e.athlete_id = ${athleteId}
-        AND e.type = 'ACTIVITY'
+        AND e.type = 'ACTIVITY' AND NOT e.hidden
         AND e.start_date >= ${from}
         AND e.start_date <= ${to}
         AND a.sport = ${sport}::sport_type
@@ -447,7 +447,7 @@ export class StatisticsService {
         JOIN event e ON e.event_id = a.event_id
         WHERE p.kind = 'GRADE'
           AND e.athlete_id = ${athleteId}
-          AND e.type = 'ACTIVITY'
+          AND e.type = 'ACTIVITY' AND NOT e.hidden
           AND e.start_date >= ${from}
           AND e.start_date <= ${to}
           AND a.sport = ${sport}::sport_type
@@ -576,7 +576,7 @@ export class StatisticsService {
       JOIN event e ON e.event_id = a.event_id
       WHERE p.kind IN ('DRIFT_PACE', 'DRIFT_POWER', 'DRIFT_HEARTRATE')
         AND e.athlete_id = ${athleteId}
-        AND e.type = 'ACTIVITY'
+        AND e.type = 'ACTIVITY' AND NOT e.hidden
         AND e.start_date >= ${from}
         AND e.start_date <= ${to}
         AND a.sport = ${sport}::sport_type`;

@@ -161,6 +161,8 @@ export type ActivityEvent = Omit<
     trainingLoad?: number | null;
     /** Only when the activity is read on its own */
     plannedSession?: PlannedSession;
+    /** The activities this one is a merge of, while the merge lasts */
+    mergedFrom?: { eventId: number }[];
   };
 
 export type Event =

@@ -91,6 +91,8 @@ export const EVENT_INCLUDES = {
       aiSummaryAt: true,
       corrections: true,
       strengthLog: true,
+      // The activities this one is a merge of, hidden while it lasts
+      mergedFrom: { select: { eventId: true } },
       equipment: {
         select: {
           equipmentId: true,

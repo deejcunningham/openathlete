@@ -12,7 +12,10 @@ import { EventEmitter2 } from '@nestjs/event-emitter';
 import { Prisma } from '@openathlete/database';
 
 import { AuthUser } from '../../auth/decorators/user.decorator';
-import { PrismaService } from '../../prisma/services/prisma.service';
+import {
+  PrismaService,
+  WITH_HIDDEN,
+} from '../../prisma/services/prisma.service';
 import { QueueService } from '../../queue/queue.service';
 import { uncompressActivityStream } from '../helpers/activity-stream';
 import {
@@ -735,8 +738,9 @@ describe('Manual GPX import', () => {
       event: { startDate: new Date('2020-01-02T09:00:00Z'), name: 'Rodaje' },
     });
     const again = await service.importGpx(athlete, file, 'Other name');
+    // Merged away, the stored activity is hidden: it still counts
     expect(db.eventActivity.findUnique).toHaveBeenLastCalledWith({
-      where: { externalId },
+      where: { externalId, event: WITH_HIDDEN },
       include: { event: true },
     });
     expect(db.event.create).toHaveBeenCalledTimes(1);

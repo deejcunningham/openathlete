@@ -58,7 +58,10 @@ import {
   SuuntoWorkoutListResponse,
   SuuntoWorkoutResponse,
 } from '../../core/types/connector';
-import { PrismaService } from '../../prisma/services/prisma.service';
+import {
+  PrismaService,
+  WITH_HIDDEN,
+} from '../../prisma/services/prisma.service';
 import { QueueService } from '../../queue/queue.service';
 import {
   BaseProviderService,
@@ -726,6 +729,7 @@ export class SuuntoProviderService
     const workout = activity.raw as SuuntoLimitedWorkout;
     const existing = await this.prisma.eventActivity.findFirst({
       where: {
+        event: WITH_HIDDEN,
         provider: ConnectorProvider.SUUNTO,
         externalId: activity.externalId,
       },
@@ -974,7 +978,7 @@ export class SuuntoProviderService
 
     const externalIds = activities.map((a) => a.externalId);
     const saved = await this.prisma.eventActivity.findMany({
-      where: { externalId: { in: externalIds } },
+      where: { externalId: { in: externalIds }, event: WITH_HIDDEN },
       select: {
         externalId: true,
         eventId: true,
@@ -985,6 +989,7 @@ export class SuuntoProviderService
     // Streams stay in the database: only which ones are empty is read
     const withoutStream = await this.prisma.eventActivity.findMany({
       where: {
+        event: WITH_HIDDEN,
         externalId: { in: externalIds },
         OR: [{ stream: { equals: Prisma.DbNull } }, { stream: { equals: {} } }],
       },
@@ -1031,6 +1036,7 @@ export class SuuntoProviderService
 
     const saved = await this.prisma.eventActivity.findMany({
       where: {
+        event: WITH_HIDDEN,
         provider: ConnectorProvider.SUUNTO,
         externalId: { in: titled.map(({ workout }) => workout.workoutKey) },
       },
@@ -1222,7 +1228,11 @@ export class SuuntoProviderService
     if (!account.importActivitiesEnabled) return;
 
     const existing = await this.prisma.eventActivity.findFirst({
-      where: { provider: ConnectorProvider.SUUNTO, externalId: workoutKey },
+      where: {
+        provider: ConnectorProvider.SUUNTO,
+        externalId: workoutKey,
+        event: WITH_HIDDEN,
+      },
       select: { eventActivityId: true },
     });
     if (existing) {

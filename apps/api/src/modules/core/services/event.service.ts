@@ -163,8 +163,11 @@ export class EventService {
             | 'powerEfficiencyFactor'
             | 'originalStream'
             | 'originalSummary'
+            | 'mergedIntoId'
+            | 'mergedSessionEventId'
           > & {
             segments?: ActivitySegment[];
+            mergedFrom?: { eventId: number }[];
             trainingLoadEntries?: Array<{ value: number }>;
             feedbackQuestions?: Array<{
               activityFeedbackQuestionId: number;
@@ -2074,6 +2077,8 @@ export class EventService {
         | 'powerEfficiencyFactor'
         | 'originalStream'
         | 'originalSummary'
+        | 'mergedIntoId'
+        | 'mergedSessionEventId'
       > | null;
     },
   ): Promise<boolean> {

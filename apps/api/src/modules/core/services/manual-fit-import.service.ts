@@ -21,7 +21,10 @@ import { isRecentActivity } from 'src/common/constants/recent-activity.constant'
 
 import { CoachActivityNoticeEvent } from '../../../events/coach-activity-notice.event';
 import { AuthUser } from '../../auth/decorators/user.decorator';
-import { PrismaService } from '../../prisma/services/prisma.service';
+import {
+  PrismaService,
+  WITH_HIDDEN,
+} from '../../prisma/services/prisma.service';
 import { QueueService } from '../../queue/queue.service';
 import { uncompressActivityStream } from '../helpers/activity-stream';
 import {
@@ -274,7 +277,12 @@ export class ManualFitImportService {
       // The same two checks as the import: an activity starting at the same
       // second, or a synced copy of the same workout
       const sameStart = await this.prisma.event.findFirst({
-        where: { athleteId, type: 'ACTIVITY', startDate: part.startDate },
+        where: {
+          athleteId,
+          type: 'ACTIVITY',
+          startDate: part.startDate,
+          ...WITH_HIDDEN,
+        },
         select: { eventId: true },
       });
       const copy =
@@ -317,7 +325,7 @@ export class ManualFitImportService {
     const provider = options.source?.provider ?? null;
     const findExisting = () =>
       this.prisma.eventActivity.findUnique({
-        where: { externalId },
+        where: { externalId, event: WITH_HIDDEN },
         include: { event: true },
       });
     const store = () =>
@@ -329,7 +337,7 @@ export class ManualFitImportService {
           // moment fail with conflicts.
           await tx.$executeRaw`SELECT pg_advisory_xact_lock(7139, ${athlete.athleteId}::int)`;
           const existing = await tx.eventActivity.findUnique({
-            where: { externalId },
+            where: { externalId, event: WITH_HIDDEN },
             include: { event: true },
           });
           if (existing) {
@@ -358,6 +366,7 @@ export class ManualFitImportService {
           }
           const sameStart = await tx.event.findFirst({
             where: {
+              ...WITH_HIDDEN,
               athleteId: athlete.athleteId,
               type: 'ACTIVITY',
               startDate: fit.startDate,

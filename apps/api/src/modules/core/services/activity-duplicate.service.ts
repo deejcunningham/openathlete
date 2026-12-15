@@ -3,7 +3,10 @@ import { Injectable, Logger, Optional } from '@nestjs/common';
 import { EventType, Prisma } from '@openathlete/database';
 
 import { CalendarWebSocketService } from '../../calendar/services/calendar-websocket.service';
-import { PrismaService } from '../../prisma/services/prisma.service';
+import {
+  PrismaService,
+  WITH_HIDDEN,
+} from '../../prisma/services/prisma.service';
 import {
   DUPLICATE_START_TOLERANCE_MS,
   DuplicateCandidate,
@@ -52,6 +55,7 @@ export class ActivityDuplicateService {
     if (!Number.isFinite(start)) return null;
     const nearby = await db.event.findMany({
       where: {
+        ...WITH_HIDDEN,
         athleteId,
         type: EventType.ACTIVITY,
         startDate: {

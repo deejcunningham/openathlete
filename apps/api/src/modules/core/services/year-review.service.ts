@@ -116,7 +116,7 @@ export class YearReviewService {
         SELECT e.start_date AT TIME ZONE 'UTC' AT TIME ZONE ${timeZone} AS local
       ) l
       WHERE e.athlete_id = ${athleteId}
-        AND e.type = 'ACTIVITY'
+        AND e.type = 'ACTIVITY' AND NOT e.hidden
         AND e.start_date >= ${from}
         AND e.start_date < ${to}
       ORDER BY e.start_date`;

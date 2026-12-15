@@ -39,6 +39,7 @@ import { ActivityCorrectionsService } from './services/activity-corrections.serv
 import { ActivityDetailService } from './services/activity-detail.service';
 import { ActivityDuplicateService } from './services/activity-duplicate.service';
 import { ActivityFeedbackService } from './services/activity-feedback.service';
+import { ActivityMergeService } from './services/activity-merge.service';
 import { ActivityRecordsService } from './services/activity-records.service';
 import { AthleteCalendarExportService } from './services/athlete-calendar-export.service';
 import { AthleteSettingsService } from './services/athlete-settings.service';
@@ -151,6 +152,7 @@ import { YearReviewService } from './services/year-review.service';
     EventSeriesService,
     ManualActivityService,
     ActivityCorrectionsService,
+    ActivityMergeService,
     OpenMeteoWeatherProvider,
     ActivityDetailService,
     ActivityFileParserService,

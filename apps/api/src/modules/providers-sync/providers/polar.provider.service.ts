@@ -44,7 +44,10 @@ import {
   PolarWebhook,
   PolarWebhookPayload,
 } from '../../core/types/connector';
-import { PrismaService } from '../../prisma/services/prisma.service';
+import {
+  PrismaService,
+  WITH_HIDDEN,
+} from '../../prisma/services/prisma.service';
 import { QueueService } from '../../queue/queue.service';
 import { BaseProviderService, OAuthConfig, OAuthTokenResponse } from '../base';
 import {
@@ -532,6 +535,7 @@ export class PolarProviderService
 
     const known = await this.prisma.eventActivity.findMany({
       where: {
+        event: WITH_HIDDEN,
         provider: ConnectorProvider.POLAR,
         externalId: { in: activities.map((activity) => activity.externalId) },
       },
@@ -564,6 +568,7 @@ export class PolarProviderService
   ): Promise<ImportResult> {
     const existing = await this.prisma.eventActivity.findFirst({
       where: {
+        event: WITH_HIDDEN,
         provider: ConnectorProvider.POLAR,
         externalId: activity.externalId,
       },
@@ -619,7 +624,7 @@ export class PolarProviderService
         error.code === 'P2002'
       ) {
         const winner = await this.prisma.eventActivity.findFirst({
-          where: { externalId: activity.externalId },
+          where: { externalId: activity.externalId, event: WITH_HIDDEN },
         });
         if (winner) return { activity: winner, created: false };
       }

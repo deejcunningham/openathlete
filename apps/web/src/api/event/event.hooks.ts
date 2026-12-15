@@ -913,6 +913,58 @@ export const useRemoveActivityCorrectionMutation = (
   });
 };
 
+export const useMergeCandidatesQuery = (eventId: Event['eventId']) =>
+  useQuery({
+    queryFn: () => EventAPI.getMergeCandidates(eventId),
+    queryKey: [eventKeys.getMergeCandidates, eventId],
+  });
+
+/** Merged or given back, activities appear and disappear from the calendar */
+function invalidateMergedActivity(
+  queryClient: ReturnType<typeof useQueryClient>,
+  eventId: Event['eventId'],
+) {
+  invalidateCorrectedActivity(queryClient, eventId);
+  queryClient.invalidateQueries({ queryKey: [eventKeys.getMergeCandidates] });
+  queryClient.invalidateQueries({ queryKey: [eventKeys.getSeasonEvents] });
+}
+
+export const useMergeActivitiesMutation = (
+  opt?: MutationOptions<
+    Awaited<ReturnType<typeof EventAPI.mergeActivities>>,
+    Error,
+    Parameters<typeof EventAPI.mergeActivities>[0]
+  >,
+) => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    ...opt,
+    mutationFn: EventAPI.mergeActivities,
+    onSuccess: (...args) => {
+      invalidateMergedActivity(queryClient, args[1].eventId);
+      opt?.onSuccess?.(...args);
+    },
+  });
+};
+
+export const useUnmergeActivitiesMutation = (
+  opt?: MutationOptions<
+    Awaited<ReturnType<typeof EventAPI.unmergeActivities>>,
+    Error,
+    Parameters<typeof EventAPI.unmergeActivities>[0]
+  >,
+) => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    ...opt,
+    mutationFn: EventAPI.unmergeActivities,
+    onSuccess: (...args) => {
+      invalidateMergedActivity(queryClient, args[1].eventId);
+      opt?.onSuccess?.(...args);
+    },
+  });
+};
+
 /** What planning for several athletes would meet, athlete by athlete */
 export const usePlanForAthletesPreviewMutation = () =>
   useMutation({ mutationFn: EventAPI.previewPlanForAthletes });

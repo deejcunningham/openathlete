@@ -1,6 +1,9 @@
 import { ConnectorProvider } from '@openathlete/database';
 
-import { PrismaService } from 'src/modules/prisma/services/prisma.service';
+import {
+  PrismaService,
+  WITH_HIDDEN,
+} from 'src/modules/prisma/services/prisma.service';
 
 /**
  * The activity the provider sends, already saved for another of our athletes
@@ -19,7 +22,7 @@ export async function activityToTakeOver(
 ): Promise<number | null> {
   if (!account.externalUserId) return null;
   const known = await prisma.eventActivity.findUnique({
-    where: { externalId },
+    where: { externalId, event: WITH_HIDDEN },
     select: {
       eventActivityId: true,
       provider: true,

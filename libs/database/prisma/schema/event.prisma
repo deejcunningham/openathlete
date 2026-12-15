@@ -43,6 +43,10 @@ model Event {
   /// it was recorded
   createdBy     User?        @relation("EventsCreated", fields: [createdById], references: [userId], onDelete: SetNull)
   createdById   Int?         @map("created_by_id")
+  /// Left out of every query unless it asks for hidden events: the
+  /// activities merged into another, kept as they came so the merge can be
+  /// undone and imports find them
+  hidden        Boolean      @default(false)
 
   // relationships
   activityChatNotices ActivityChatNotice[]
@@ -66,6 +70,7 @@ model Event {
   @@index([trainingWeekId])
   /// Every calendar read asks for one athlete's events over a date range
   @@index([athleteId, startDate])
+  @@index([athleteId, hidden, startDate])
   @@index([seriesId])
   @@index([batchId])
   @@index([clubSessionId])
@@ -298,6 +303,15 @@ model EventActivity {
   feedbackQuestions   ActivityFeedbackQuestion[]
   extractedInjuries   AthleteInjury[] // injuries extracted from feedback
   feedbackEmbedding   ActivityFeedbackEmbedding? // vector embedding of feedback responses
+  /// The activity this one was merged into, while the merge lasts; its event
+  /// is hidden meanwhile
+  mergedInto          EventActivity?             @relation("ActivityMerge", fields: [mergedIntoId], references: [eventActivityId], onDelete: SetNull)
+  mergedIntoId        Int?                       @map("merged_into_id")
+  /// The activities merged into this one
+  mergedFrom          EventActivity[]            @relation("ActivityMerge")
+  /// The planned training or race event this one fulfilled before the merge
+  /// handed it to the merged activity; it comes back on undo
+  mergedSessionEventId Int?                      @map("merged_session_event_id")
 
   @@unique([externalId]) // Index for fast lookup by external provider ID
   // The intensity backfill looks for the few activities left behind

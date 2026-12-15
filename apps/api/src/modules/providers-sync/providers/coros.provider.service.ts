@@ -38,7 +38,10 @@ import {
   roundMetricValue,
   roundSpeed,
 } from '../../core/helpers/round-activity-values';
-import { PrismaService } from '../../prisma/services/prisma.service';
+import {
+  PrismaService,
+  WITH_HIDDEN,
+} from '../../prisma/services/prisma.service';
 import { QueueService } from '../../queue/queue.service';
 import {
   BaseProviderService,
@@ -509,6 +512,7 @@ export class CorosProviderService
     if (activities.length === 0) return [];
     const known = await this.prisma.eventActivity.findMany({
       where: {
+        event: WITH_HIDDEN,
         provider: ConnectorProvider.COROS,
         externalId: { in: activities.map((activity) => activity.externalId) },
       },
@@ -648,6 +652,7 @@ export class CorosProviderService
   ): Promise<ImportResult> {
     const existing = await this.prisma.eventActivity.findFirst({
       where: {
+        event: WITH_HIDDEN,
         provider: ConnectorProvider.COROS,
         externalId: activity.externalId,
       },
@@ -711,6 +716,7 @@ export class CorosProviderService
       ) {
         const winner = await this.prisma.eventActivity.findFirst({
           where: {
+            event: WITH_HIDDEN,
             provider: ConnectorProvider.COROS,
             externalId: activity.externalId,
           },
