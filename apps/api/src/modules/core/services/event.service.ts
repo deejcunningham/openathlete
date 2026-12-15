@@ -15,6 +15,7 @@ import { EventEmitter2 } from '@nestjs/event-emitter';
 
 import {
   ActivitySegment,
+  ActivitySegmentType,
   Event,
   EventActivity,
   EventCompetition,
@@ -482,6 +483,23 @@ export class EventService {
             averageHeartrate: true,
             maxHeartrate: true,
             averageWatts: true,
+            segments: {
+              where: { segmentType: ActivitySegmentType.LAP },
+              orderBy: { orderIndex: 'asc' },
+              select: {
+                startTimeSeconds: true,
+                endTimeSeconds: true,
+                distance: true,
+                elevationGain: true,
+                averageSpeed: true,
+                maxSpeed: true,
+                averageCadence: true,
+                averageHeartrate: true,
+                maxHeartrate: true,
+                averageWatts: true,
+                maxWatts: true,
+              },
+            },
           },
         },
       },
@@ -506,6 +524,7 @@ export class EventService {
                   : null,
             },
             uncompressActivityStream(compressed),
+            activity.segments,
           )
         : null;
     if (!fit) {

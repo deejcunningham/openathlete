@@ -94,12 +94,85 @@ const fitTime = (ms: number) => Math.round(ms / 1000) - FIT_EPOCH_SECONDS;
 
 const semicircles = (degrees: number) => Math.round((degrees * 2 ** 31) / 180);
 
+/** A lap of the activity, as saved: seconds from its start and its figures */
+export interface FitLap {
+  startTimeSeconds: number;
+  endTimeSeconds: number;
+  distance?: number | null;
+  elevationGain?: number | null;
+  averageSpeed?: number | null;
+  maxSpeed?: number | null;
+  averageCadence?: number | null;
+  averageHeartrate?: number | null;
+  maxHeartrate?: number | null;
+  averageWatts?: number | null;
+  maxWatts?: number | null;
+}
+
+/** A lap's figures as FIT lap fields, leaving out what is out of range */
+function lapFigures(lap: FitLap) {
+  const figures = {
+    totalDistance: within(lap.distance, 0, 4e7),
+    totalAscent: within(lap.elevationGain, 0, 65000),
+    avgSpeed: within(lap.averageSpeed, 0, 65),
+    maxSpeed: within(lap.maxSpeed, 0, 65),
+    avgCadence: within(lap.averageCadence, 0, 254),
+    avgHeartRate: within(lap.averageHeartrate, 1, 254),
+    maxHeartRate: within(lap.maxHeartrate, 1, 254),
+    avgPower: within(lap.averageWatts, 0, 65000),
+    maxPower: within(lap.maxWatts, 0, 65000),
+  };
+  const rounded = new Set([
+    'totalAscent',
+    'avgCadence',
+    'avgHeartRate',
+    'maxHeartRate',
+    'avgPower',
+    'maxPower',
+  ]);
+  return Object.fromEntries(
+    Object.entries(figures).flatMap(([key, value]) =>
+      value === undefined
+        ? []
+        : [[key, rounded.has(key) ? Math.round(value) : value]],
+    ),
+  );
+}
+
+/**
+ * The laps to write, back to back from the first sample to the last: a FIT
+ * session is the sum of its laps, so each lap runs until the next one
+ * starts. None when they overlap or fall outside the recording, as a
+ * corrupt set is worse than the single lap written without them.
+ */
+function contiguousLaps(laps: readonly FitLap[], first: number, last: number) {
+  const sorted = [...laps].sort(
+    (a, b) => a.startTimeSeconds - b.startTimeSeconds,
+  );
+  const valid = sorted.every(
+    (lap, i) =>
+      finite(lap.startTimeSeconds) &&
+      finite(lap.endTimeSeconds) &&
+      lap.endTimeSeconds > lap.startTimeSeconds &&
+      lap.startTimeSeconds >= first - 1 &&
+      lap.startTimeSeconds < last &&
+      (i === 0 || lap.startTimeSeconds >= sorted[i - 1].endTimeSeconds),
+  );
+  if (sorted.length < 2 || !valid) return [];
+  return sorted.map((lap, i) => ({
+    lap,
+    from: i === 0 ? first : lap.startTimeSeconds,
+    to: i === sorted.length - 1 ? last : sorted[i + 1].startTimeSeconds,
+  }));
+}
+
 /**
  * An activity as a FIT activity file, for the tools that read nothing else
  * (WKO, Golden Cheetah, TrainingPeaks): one record per stream sample with
  * position, altitude, distance, speed, heart rate, cadence, power and
- * temperature, timer pauses as timer events, and one lap and one session
- * with the activity's totals. Null without a time stream.
+ * temperature, timer pauses as timer events, its laps, and one session with
+ * the activity's totals. An activity without laps gets one lap with the
+ * totals. Null without a time stream.
  */
 export function activityToFit(
   activity: {
@@ -116,6 +189,7 @@ export function activityToFit(
     garminDevice?: { name: string | null } | null;
   },
   stream: ActivityStream,
+  laps: readonly FitLap[] = [],
 ): Uint8Array | null {
   const time = stream.time ?? [];
   if (!time.length || !time.every(finite)) return null;
@@ -128,10 +202,17 @@ export function activityToFit(
     (activity.endDate.getTime() - activity.startDate.getTime()) / 1000,
   );
   const paused = (i: number) => stream.timerPaused?.[i] === 1;
-  let timer = 0;
-  for (let i = 1; i < time.length; i++) {
-    if (!paused(i - 1)) timer += Math.max(0, time[i] - time[i - 1]);
-  }
+  /** Seconds the timer ran between two times of the recording */
+  const timerBetween = (from: number, to: number) => {
+    let seconds = 0;
+    for (let i = 1; i < time.length; i++) {
+      if (paused(i - 1)) continue;
+      const overlap = Math.min(time[i], to) - Math.max(time[i - 1], from);
+      if (overlap > 0) seconds += overlap;
+    }
+    return seconds;
+  };
+  const timer = timerBetween(time[0], last);
   const timerTime = within(activity.movingTime, 0, elapsed) ?? timer;
   const [sport, subSport] = toFitSport(activity.sport);
 
@@ -236,12 +317,28 @@ export function activityToFit(
     sport,
     subSport,
   };
-  encoder.onMesg(LAP, { ...totals, messageIndex: 0 });
+  const lapsToWrite = contiguousLaps(laps, time[0], last);
+  if (lapsToWrite.length) {
+    lapsToWrite.forEach(({ lap, from, to }, i) => {
+      encoder.onMesg(LAP, {
+        ...lapFigures(lap),
+        timestamp: at(to),
+        startTime: at(from),
+        totalElapsedTime: to - from,
+        totalTimerTime: timerBetween(from, to),
+        sport,
+        subSport,
+        messageIndex: i,
+      });
+    });
+  } else {
+    encoder.onMesg(LAP, { ...totals, messageIndex: 0 });
+  }
   encoder.onMesg(SESSION, {
     ...totals,
     messageIndex: 0,
     firstLapIndex: 0,
-    numLaps: 1,
+    numLaps: Math.max(1, lapsToWrite.length),
   });
   encoder.onMesg(ACTIVITY, {
     timestamp: end,

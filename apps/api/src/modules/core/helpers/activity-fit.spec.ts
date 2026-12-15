@@ -117,6 +117,114 @@ describe('activityToFit', () => {
     ).toBeUndefined();
   });
 
+  it('writes one lap with the totals for an activity without laps', () => {
+    const messages = decode(activityToFit(ride, stream)!);
+    expect(messages.lapMesgs).toHaveLength(1);
+    expect(messages.sessionMesgs[0]).toMatchObject({ numLaps: 1 });
+  });
+
+  it('writes the saved laps back to back, with their figures', () => {
+    const laps = [
+      {
+        startTimeSeconds: 0,
+        endTimeSeconds: 2,
+        distance: 16,
+        averageHeartrate: 135,
+        averageWatts: 205,
+      },
+      {
+        startTimeSeconds: 2,
+        endTimeSeconds: 5,
+        distance: 24,
+        averageHeartrate: 146.4,
+        maxHeartrate: 150,
+        averageWatts: 214.6,
+      },
+    ];
+    const messages = decode(activityToFit(ride, stream, laps)!);
+    expect(messages.sessionMesgs[0]).toMatchObject({
+      numLaps: 2,
+      totalTimerTime: 4,
+      totalElapsedTime: 5,
+    });
+    const start = ride.startDate.getTime();
+    const seconds = (date: Date) => (date.getTime() - start) / 1000;
+    expect(
+      messages.lapMesgs.map(
+        (lap: { startTime: Date; timestamp: Date; messageIndex: number }) => [
+          lap.messageIndex,
+          seconds(lap.startTime),
+          seconds(lap.timestamp),
+        ],
+      ),
+    ).toEqual([
+      [0, 0, 2],
+      [1, 2, 5],
+    ]);
+    // The second lap holds the pause between 2 and 3 s
+    expect(messages.lapMesgs[0]).toMatchObject({
+      totalElapsedTime: 2,
+      totalTimerTime: 2,
+      totalDistance: 16,
+      avgHeartRate: 135,
+      avgPower: 205,
+    });
+    expect(messages.lapMesgs[1]).toMatchObject({
+      totalElapsedTime: 3,
+      totalTimerTime: 2,
+      totalDistance: 24,
+      avgHeartRate: 146,
+      maxHeartRate: 150,
+      avgPower: 215,
+    });
+  });
+
+  it('closes the gaps between laps and reaches the last sample', () => {
+    const laps = [
+      { startTimeSeconds: 1, endTimeSeconds: 2 },
+      { startTimeSeconds: 3, endTimeSeconds: 4 },
+    ];
+    const start = ride.startDate.getTime();
+    const spans = decode(activityToFit(ride, stream, laps)!).lapMesgs.map(
+      (lap: { startTime: Date; timestamp: Date }) => [
+        (lap.startTime.getTime() - start) / 1000,
+        (lap.timestamp.getTime() - start) / 1000,
+      ],
+    );
+    expect(spans).toEqual([
+      [0, 3],
+      [3, 5],
+    ]);
+  });
+
+  it('falls back to one lap when the saved laps overlap', () => {
+    const laps = [
+      { startTimeSeconds: 0, endTimeSeconds: 3 },
+      { startTimeSeconds: 2, endTimeSeconds: 5 },
+    ];
+    expect(decode(activityToFit(ride, stream, laps)!).lapMesgs).toHaveLength(1);
+  });
+
+  it('gives our own importer the same laps back', async () => {
+    const steady = { ...stream, timerPaused: undefined };
+    const laps = [
+      { startTimeSeconds: 0, endTimeSeconds: 2 },
+      { startTimeSeconds: 2, endTimeSeconds: 4 },
+      { startTimeSeconds: 4, endTimeSeconds: 5 },
+    ];
+    const parsed = await new FitParserStrategy().parse(
+      Uint8Array.from(activityToFit({ ...ride, movingTime: 5 }, steady, laps)!)
+        .buffer,
+    );
+    expect(
+      parsed.segments!.map((s) => [s.startTimeSeconds, s.endTimeSeconds]),
+    ).toEqual([
+      [0, 2],
+      [2, 4],
+      [4, 5],
+    ]);
+  });
+
   it('exports an indoor activity without GPS, and nothing without time', () => {
     const indoor = { time: [0, 1], watts: [150, 160] };
     expect(activityToFit(ride, indoor)).not.toBeNull();
