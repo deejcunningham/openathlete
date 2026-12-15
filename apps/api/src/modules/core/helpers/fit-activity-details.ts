@@ -39,6 +39,8 @@ export function buildFitActivityDetails(parsed: ActivityParseResult) {
         orderIndex: index,
         startTimeSeconds: Math.round(lap.startTimeSeconds),
         endTimeSeconds: Math.round(lap.endTimeSeconds),
+        intensity: lap.intensity,
+        workoutStepIndex: lap.workoutStepIndex,
         ...toSegmentColumns(metrics),
       };
     });

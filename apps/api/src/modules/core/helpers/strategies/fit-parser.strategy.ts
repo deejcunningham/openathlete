@@ -2,6 +2,7 @@ import { Decoder, Stream } from '@garmin/fitsdk';
 
 import { Logger } from '@nestjs/common';
 
+import { LapIntensity } from '@openathlete/database';
 import { ActivityStream, isValidGpsPoint } from '@openathlete/shared';
 
 import {
@@ -23,8 +24,24 @@ type BaseLapSegment = {
   endMs: number | null;
   durationSeconds: number | null;
   name?: string;
+  intensity?: LapIntensity;
+  workoutStepIndex?: number;
   order: number;
 };
+
+/** The FIT `intensity` enum, by value */
+const FIT_INTENSITIES: readonly LapIntensity[] = [
+  LapIntensity.ACTIVE,
+  LapIntensity.REST,
+  LapIntensity.WARMUP,
+  LapIntensity.COOLDOWN,
+  LapIntensity.RECOVERY,
+  LapIntensity.INTERVAL,
+  LapIntensity.OTHER,
+];
+
+/** The bits of a FIT message index that hold the index itself */
+const MESSAGE_INDEX_MASK = 0x0fff;
 
 // FIT event/type IDs when enum conversion is disabled.
 const TIMER_EVENT = 0;
@@ -397,6 +414,8 @@ export class FitParserStrategy implements ActivityParser {
       const durationSeconds =
         toNumber(lap.totalTimerTime ?? lap.total_timer_time) ??
         toNumber(lap.totalElapsedTime ?? lap.total_elapsed_time);
+      const intensity = toNumber(lap.intensity);
+      const stepIndex = toNumber(lap.wktStepIndex ?? lap.wkt_step_index);
 
       return {
         startMs,
@@ -406,6 +425,9 @@ export class FitParserStrategy implements ActivityParser {
           typeof lap.name === 'string' && lap.name.trim().length > 0
             ? lap.name.trim()
             : undefined,
+        intensity: intensity === null ? undefined : FIT_INTENSITIES[intensity],
+        workoutStepIndex:
+          stepIndex === null ? undefined : stepIndex & MESSAGE_INDEX_MASK,
         order: index,
       };
     });
@@ -462,6 +484,10 @@ export class FitParserStrategy implements ActivityParser {
         endTimeSeconds: endSeconds,
         orderIndex: normalizedSegments.length,
         name: lap.name,
+        ...(lap.intensity && { intensity: lap.intensity }),
+        ...(lap.workoutStepIndex !== undefined && {
+          workoutStepIndex: lap.workoutStepIndex,
+        }),
       });
     }
 

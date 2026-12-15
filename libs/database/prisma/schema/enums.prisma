@@ -501,6 +501,19 @@ enum ActivitySegmentType {
   @@map("activity_segment_type")
 }
 
+/// What a device lap was for, as its FIT lap's intensity says
+enum LapIntensity {
+  ACTIVE
+  REST
+  WARMUP
+  COOLDOWN
+  RECOVERY
+  INTERVAL
+  OTHER
+
+  @@map("lap_intensity")
+}
+
 enum InjuryStatus {
   WORSENING
   IMPROVING

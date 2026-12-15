@@ -60,6 +60,12 @@ const activityOutput = z.object({
       z.object({
         name: z.string().optional(),
         type: z.string(),
+        intensity: z
+          .string()
+          .optional()
+          .describe(
+            'What the device recorded the lap as: active, rest, warmup, cooldown, recovery, interval or other',
+          ),
         minutes: z.number(),
         distanceKm: z.number().optional(),
         avgHeartRate: z.number().optional(),
@@ -379,6 +385,9 @@ export const registerCalendarReadTools: ToolRegistrar = (server, ctx, deps) => {
           laps: details.segments.slice(0, 100).map((segment) => ({
             ...(segment.name && { name: segment.name }),
             type: segment.segmentType.toLowerCase(),
+            ...(segment.intensity && {
+              intensity: segment.intensity.toLowerCase(),
+            }),
             minutes: round((segment.movingTime ?? 0) / 60, 1),
             ...(segment.distance && {
               distanceKm: round(segment.distance / 1000, 2),

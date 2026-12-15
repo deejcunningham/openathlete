@@ -939,6 +939,8 @@ export class SuuntoProviderService
         orderIndex: index,
         startTimeSeconds: Math.round(segment.startTimeSeconds),
         endTimeSeconds: Math.round(segment.endTimeSeconds),
+        intensity: segment.intensity,
+        workoutStepIndex: segment.workoutStepIndex,
         ...toSegmentColumns(metrics),
         eventActivityId: eventActivityId,
       });

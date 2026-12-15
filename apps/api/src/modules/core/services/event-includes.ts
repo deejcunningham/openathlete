@@ -124,6 +124,8 @@ export const EVENT_INCLUDES = {
           kilojoules: true,
           averageGapSpeed: true,
           averageNormalizedSpeed: true,
+          intensity: true,
+          workoutStepIndex: true,
           workoutStepId: true,
           createdAt: true,
           updatedAt: true,

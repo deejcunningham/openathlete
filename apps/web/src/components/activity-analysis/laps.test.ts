@@ -239,6 +239,41 @@ describe('lapRows', () => {
     expect(lapRows('plan', options({ workout: open }))).toEqual([]);
   });
 
+  it('tells work laps from rest when the device recorded it', () => {
+    const lap = (
+      id: number,
+      start: number,
+      end: number,
+      intensity: string | null,
+    ) =>
+      ({
+        activitySegmentId: id,
+        segmentType: 'LAP',
+        startTimeSeconds: start,
+        endTimeSeconds: end,
+        intensity,
+      }) as ActivitySegment;
+    const rows = lapRows(
+      'device',
+      options({
+        laps: [
+          lap(1, 0, 600, 'WARMUP'),
+          lap(2, 600, 720, 'ACTIVE'),
+          lap(3, 720, 780, 'RECOVERY'),
+          lap(4, 780, 900, 'INTERVAL'),
+          lap(5, 900, 1500, null),
+        ],
+      }),
+    );
+    expect(rows.map((row) => row.active)).toEqual([
+      false,
+      true,
+      false,
+      true,
+      true,
+    ]);
+  });
+
   it('cuts splits along the distance', () => {
     const rows = lapRows('splits', options());
     // 4.5 km: four whole kilometres

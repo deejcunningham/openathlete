@@ -1,6 +1,7 @@
 import {
   ActivitySegment,
   ActivityStream,
+  LAP_INTENSITY,
   SPORT_TYPE,
   TRAINING_ZONE_TYPE,
   WORKOUT_DURATION_TYPE,
@@ -318,6 +319,14 @@ function planRows({
   });
 }
 
+/** What the device recorded as not work: laps without it count as work */
+const EASY_INTENSITIES = new Set<string>([
+  LAP_INTENSITY.WARMUP,
+  LAP_INTENSITY.REST,
+  LAP_INTENSITY.RECOVERY,
+  LAP_INTENSITY.COOLDOWN,
+]);
+
 function deviceRows({ stream, laps }: LapOptions): LapRow[] {
   return laps.flatMap((lap): LapRow[] => {
     const stats = statsFor(
@@ -333,7 +342,7 @@ function deviceRows({ stream, laps }: LapOptions): LapRow[] {
             startTime: lap.startTimeSeconds,
             endTime: lap.endTimeSeconds,
             stats,
-            active: true,
+            active: !lap.intensity || !EASY_INTENSITIES.has(lap.intensity),
           },
         ]
       : [];

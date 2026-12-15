@@ -1,3 +1,4 @@
+import { LapIntensity } from '@openathlete/database';
 import { ActivityStream } from '@openathlete/shared';
 
 export interface FitFileSegment {
@@ -5,6 +6,10 @@ export interface FitFileSegment {
   endTimeSeconds: number;
   orderIndex: number;
   name?: string;
+  /** What the lap was for, when the device said */
+  intensity?: LapIntensity;
+  /** The step of the workout run on the device this lap was, when it said */
+  workoutStepIndex?: number;
 }
 
 export interface ActivityParseResult {

@@ -52,6 +52,13 @@ model ActivitySegment {
   averageGapSpeed        Float?              @map("average_gap_speed")
   /// Average normalized speed in m/s
   averageNormalizedSpeed Float?              @map("average_normalized_speed")
+  /// Device laps: what the lap was for (warm-up, rest...), as recorded; null
+  /// when the device did not say. Informational only
+  intensity              LapIntensity?
+  /// Device laps of a workout run on the device: the index of the step in
+  /// that workout, as recorded. Not a workout_step id: the workout on the
+  /// device need not be the planned one
+  workoutStepIndex       Int?                @map("workout_step_index")
 
   // relationships
   eventActivity   EventActivity @relation(fields: [eventActivityId], references: [eventActivityId], onDelete: Cascade)

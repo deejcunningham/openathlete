@@ -61,10 +61,12 @@ export function LapsCard({ event, options }: P) {
     [source, options],
   );
   if (!source || !allRows.length) return null;
+  // Device laps tell work from rest only when the device recorded it
+  const canFilterWork =
+    source === 'plan' ||
+    (source === 'device' && allRows.some((row) => !row.active));
   const rows =
-    source === 'plan' && workOnly
-      ? allRows.filter((row) => row.active)
-      : allRows;
+    canFilterWork && workOnly ? allRows.filter((row) => row.active) : allRows;
 
   const has = (pick: (row: LapRow) => number | undefined) =>
     rows.some((row) => pick(row) !== undefined);
@@ -160,7 +162,7 @@ export function LapsCard({ event, options }: P) {
       <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
         <CardTitle>{m.activity_laps_title()}</CardTitle>
         <div className="flex min-w-0 max-w-full flex-wrap items-center gap-3">
-          {source === 'plan' && (
+          {canFilterWork && (
             <div className="flex items-center gap-2">
               <Switch
                 id={`work-only-${event.eventId}`}
